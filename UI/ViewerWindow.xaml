@@ -1,0 +1,159 @@
+<Window x:Class="ICCNBLab.UI.ViewerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="NB 实验室"
+        Width="1280" Height="800"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        Background="#F5F6F8"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Loaded="OnLoaded"
+        Closing="OnClosing"
+        KeyDown="OnWindowKeyDown">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/ICCNBLab;component/UI/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <!-- 注意：WebView2 是 HwndHost，同一窗口内的 WPF 元素盖不住它。
+         所以加载遮罩 / 出错面板与 WebView2 同层切换显示；
+         控制栏则是屏幕底部的常驻停靠区（不与网页重叠，永远可点）。 -->
+    <Grid x:Name="Root" Background="{DynamicResource ViewerBgBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <wv2:WebView2 x:Name="Web" Grid.Row="0" Visibility="Collapsed" />
+
+        <!-- 加载遮罩 -->
+        <Border x:Name="LoadingOverlay" Grid.Row="0" Background="{DynamicResource ViewerBgBrush}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border Width="76" Height="76" CornerRadius="22" Background="{DynamicResource AccentSoftBrush}">
+                    <Path Width="40" Height="40" Stretch="Uniform"
+                          Fill="{DynamicResource AccentBrush}"
+                          Data="M9,2 H15 V4.2 H13.8 V9 L19.4,18.2 C20.4,19.9 19.2,22 17.2,22 H6.8 C4.8,22 3.6,19.9 4.6,18.2 L10.2,9 V4.2 H9 Z M9.2,16.2 A1.2,1.2 0 1 0 11.6,16.2 A1.2,1.2 0 1 0 9.2,16.2 Z M13,18.6 A0.9,0.9 0 1 0 14.8,18.6 A0.9,0.9 0 1 0 13,18.6 Z M12,14 A0.7,0.7 0 1 0 13.4,14 A0.7,0.7 0 1 0 12,14 Z" />
+                </Border>
+
+                <TextBlock x:Name="LoadingTitle" Text="正在打开 NB 实验室" FontSize="22" FontWeight="Bold"
+                           Foreground="{DynamicResource TitleFgBrush}" Margin="0,22,0,0" HorizontalAlignment="Center" />
+
+                <TextBlock x:Name="LoadingSubText" Text="初中 · 化学" FontSize="13"
+                           Foreground="{DynamicResource SubtleFgBrush}" Margin="0,8,0,0" HorizontalAlignment="Center" />
+
+                <Grid Width="36" Height="36" Margin="0,26,0,0" HorizontalAlignment="Center">
+                    <Ellipse Stroke="{DynamicResource RingTrackBrush}" StrokeThickness="3" />
+                    <Path Data="M18,4 A14,14 0 1 1 4,18"
+                          Stroke="{DynamicResource AccentBrush}" StrokeThickness="3"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                        <Path.RenderTransform>
+                            <RotateTransform x:Name="SpinnerRotate" CenterX="18" CenterY="18" />
+                        </Path.RenderTransform>
+                    </Path>
+                </Grid>
+
+                <TextBlock Text="首次打开需要联网加载网页，登录状态会自动保存在本机"
+                           FontSize="11.5" Foreground="{DynamicResource SubtleFgBrush}"
+                           Margin="0,28,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <!-- 出错面板 -->
+        <Border x:Name="ErrorPanel" Grid.Row="0" Background="{DynamicResource ViewerBgBrush}" Visibility="Collapsed">
+            <StackPanel MaxWidth="600" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+                <Border Width="68" Height="68" CornerRadius="20" Background="{DynamicResource DangerSoftBrush}" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE783;" FontFamily="Segoe MDL2 Assets" FontSize="28"
+                               Foreground="{DynamicResource DangerBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <TextBlock x:Name="ErrorTitle" Text="网页打开失败" FontSize="21" FontWeight="Bold"
+                           Foreground="{DynamicResource TitleFgBrush}" Margin="0,20,0,0"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+                <TextBlock x:Name="ErrorDetail" FontSize="13" Foreground="{DynamicResource SubtleFgBrush}"
+                           Margin="0,10,0,0" TextWrapping="Wrap" TextAlignment="Center" LineHeight="21" />
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,0">
+                    <Button x:Name="ErrorRetryButton" Content="重试" Style="{StaticResource PrimaryButton}"
+                            Margin="0,0,10,0" Click="OnRetryClick" />
+                    <Button x:Name="ErrorBrowserButton" Content="用系统浏览器打开" Style="{StaticResource SecondaryButton}"
+                            Margin="0,0,10,0" Click="OnOpenInBrowserClick" />
+                    <Button x:Name="ErrorRuntimeButton" Content="下载 WebView2 运行时" Style="{StaticResource SecondaryButton}"
+                            Visibility="Collapsed" Margin="0,0,10,0" Click="OnDownloadRuntimeClick" />
+                    <Button x:Name="ErrorExitButton" Content="退出" Style="{StaticResource SecondaryButton}"
+                            Click="OnExitClick" />
+                </StackPanel>
+
+                <TextBlock Text="按 Esc 也可以退出" FontSize="11.5"
+                           Foreground="{DynamicResource SubtleFgBrush}"
+                           Margin="0,12,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <!-- 底部停靠区：浮动栏的常驻位置，不遮挡网页、永远可点 -->
+        <Border x:Name="BottomDock" Grid.Row="1"
+                Background="{DynamicResource ViewerBgBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0"
+                Padding="12,10,12,12">
+
+            <Border x:Name="Bar" HorizontalAlignment="Center"
+                    Background="{DynamicResource TopBarBgBrush}"
+                    CornerRadius="18" Padding="8,6">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.38" Color="#000000" />
+                </Border.Effect>
+
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="BackButton" Style="{StaticResource BarButton}" Click="OnBackClick" ToolTip="后退">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                            <TextBlock Text="后退" Margin="6,0,2,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="RefreshButton" Style="{StaticResource BarButton}" Click="OnRefreshClick" ToolTip="刷新当前页面">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                            <TextBlock Text="刷新" Margin="6,0,2,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border Style="{StaticResource BarSeparator}" />
+
+                    <ToggleButton x:Name="JuniorToggle" Style="{StaticResource BarToggle}" Content="初中" Tag="Junior"
+                                  Click="OnStageClick" ToolTip="切换到初中" />
+                    <ToggleButton x:Name="SeniorToggle" Style="{StaticResource BarToggle}" Content="高中" Tag="Senior"
+                                  Margin="2,0,0,0" Click="OnStageClick" ToolTip="切换到高中" />
+
+                    <Border Style="{StaticResource BarSeparator}" />
+
+                    <Button x:Name="SettingsButton" Style="{StaticResource BarButton}" Click="OnSettingsClick" ToolTip="打开 NB 实验室设置">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" />
+                            <TextBlock Text="设置" Margin="6,0,2,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="DockExitButton" Style="{StaticResource BarButton}" Click="OnExitClick"
+                            Foreground="#FFD9D4" ToolTip="退出全屏（页面内容保留，下次打开继续）">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" />
+                            <TextBlock Text="退出" Margin="6,0,2,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

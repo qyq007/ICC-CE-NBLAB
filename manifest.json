@@ -1,0 +1,14 @@
+{
+  "Id": "com.iccce.nblab",
+  "Name": "NB实验室",
+  "Version": "1.0.0",
+  "Description": "全屏打开 NOBOOK NB 实验室网页版（物理 / 化学 / 生物）：首次使用选择初中或高中并保存，支持在设置中随时更改学段与学科；内置独立浏览器配置目录，关闭软件后仍保持登录状态。",
+  "Author": "qyq007",
+  "EntranceAssembly": "ICCNBLab.dll",
+  "ApiVersion": "1.0.0",
+  "MinHostVersion": "1.8.0",
+  "License": "MIT",
+  "Tags": ["教学", "实验", "NOBOOK", "NB实验室", "虚拟实验"],
+  "Permissions": ["Network"],
+  "Dependencies": []
+}

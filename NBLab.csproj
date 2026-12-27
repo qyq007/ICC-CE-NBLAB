@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 目标框架与宿主 ICC-CE 1.8.x 保持一致（.NET 6 + Windows 10 19041） -->
+    <TargetFramework>net6.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>10.0</LangVersion>
+    <AssemblyName>ICCNBLab</AssemblyName>
+    <RootNamespace>ICCNBLab</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>ICC-CE NB实验室插件</Product>
+    <Company>ICC-CE Plugin</Company>
+    <!-- WebView2 的托管库与原生加载器需要随插件一起复制到输出目录；
+         SDK / Controls 由宿主提供，通过 ExcludeAssets=runtime 排除 -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CreateIcpx>false</CreateIcpx>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 宿主已内置这两个程序集：只引用，不参与运行时复制 -->
+    <PackageReference Include="InkCanvas.PluginSdk" Version="1.7.19.10-ge8801b64a6" ExcludeAssets="runtime" />
+    <PackageReference Include="InkCanvas.Controls" Version="1.7.19.10-ge8801b64a6" ExcludeAssets="runtime" />
+    <!-- 内嵌 Chromium 内核浏览器，使用独立用户数据目录保持登录状态 -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
